@@ -557,7 +557,7 @@ def cargar_estilos():
         div[data-testid="stVerticalBlock"]:has(> div[data-testid="stElementContainer"] .login-anchor) {
             background: var(--mo-surface);
             border: 1px solid var(--mo-line);
-            border-top: 4px solid var(--mo-amber);
+            border-top: 4px solid var(--mo-navy);
             border-radius: var(--mo-r-lg);
             padding: 2rem 2.2rem 1.6rem;
             box-shadow: 0 18px 48px rgba(15,23,42,.12);
