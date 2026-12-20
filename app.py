@@ -1,4 +1,5 @@
 from pathlib import Path
+import base64
 import io
 import json
 import re
@@ -43,6 +44,55 @@ MODELOS = [
     "gemini-3.5-flash",
     "gemini-3.5-flash-lite",
 ]
+
+# ---------------------------------------------------------
+# Logo de la empresa
+# Guarda tu logo como: assets/logo.png  (junto a app.py)
+# Tambien funciona logo.jpg, logo.jpeg o logo.webp
+# ---------------------------------------------------------
+ASSETS_DIR = BASE_DIR / "assets"
+LOGO_MIME = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+}
+
+
+def buscar_logo():
+    for carpeta in (ASSETS_DIR, BASE_DIR):
+        for extension in LOGO_MIME:
+            ruta = carpeta / f"logo{extension}"
+            if ruta.exists():
+                return ruta
+    return None
+
+
+@st.cache_data(show_spinner=False)
+def logo_data_uri(firma):
+    ruta = buscar_logo()
+    if ruta is None:
+        return ""
+    contenido = base64.b64encode(ruta.read_bytes()).decode("ascii")
+    return f"data:{LOGO_MIME[ruta.suffix.lower()]};base64,{contenido}"
+
+
+def logo_html(emoji="📋"):
+    ruta = buscar_logo()
+    if ruta is None:
+        return emoji
+    uri = logo_data_uri(f"{ruta}-{ruta.stat().st_mtime}")
+    return f'<img src="{uri}" alt="MegaOutlet">'
+
+
+def logo_icono_pagina():
+    ruta = buscar_logo()
+    if ruta is None:
+        return "📋"
+    try:
+        return Image.open(ruta)
+    except Exception:
+        return "📋"
 
 
 import streamlit as st
@@ -382,6 +432,33 @@ def cargar_estilos():
             max-width: 62ch;
         }
 
+        .mo-hero-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .mo-hero-logo {
+            background: #ffffff;
+            border-radius: var(--mo-r-md);
+            padding: 6px 12px;
+            display: flex;
+            align-items: center;
+        }
+
+        .mo-hero-logo:empty {
+            display: none;
+        }
+
+        .mo-hero-logo img {
+            height: 44px;
+            width: auto;
+            max-width: 190px;
+            object-fit: contain;
+        }
+
         .mo-hero-pills {
             display: flex;
             gap: 8px;
@@ -466,13 +543,24 @@ def cargar_estilos():
         }
 
         .mo-brand-logo {
-            width: 42px;
-            height: 42px;
+            height: 46px;
+            min-width: 46px;
+            max-width: 130px;
             border-radius: var(--mo-r-md);
-            display: grid;
-            place-items: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             font-size: 21px;
-            background: var(--mo-amber);
+            background: #ffffff;
+            padding: 4px 6px;
+            overflow: hidden;
+        }
+
+        .mo-brand-logo img {
+            height: 100%;
+            width: auto;
+            max-width: 100%;
+            object-fit: contain;
         }
 
         .mo-brand h2 {
@@ -575,14 +663,20 @@ def cargar_estilos():
         }
 
         .login-logo {
-            width: 60px;
-            height: 60px;
-            margin: 0 auto 12px;
-            border-radius: var(--mo-r-lg);
-            display: grid;
-            place-items: center;
-            font-size: 30px;
-            background: var(--mo-navy);
+            width: 100%;
+            margin: 0 auto 14px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 44px;
+        }
+
+        .login-logo img {
+            width: auto;
+            height: auto;
+            max-width: 230px;
+            max-height: 96px;
+            object-fit: contain;
         }
 
         .login-header h1 {
@@ -1139,11 +1233,9 @@ def iniciar_sesion():
             )
 
             st.markdown(
-                """
-                <div class="login-header">
-                    <div class="login-logo">📋</div>
-                    <h1>Control de Militares</h1>
-                    <p>MegaOutlet · Conteo y auditoría de embarques</p>
+                f"""
+                <div class="login-logo">
+                    {logo_html()}
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -2521,7 +2613,7 @@ def barra_lateral():
         st.markdown(
             f"""
             <div class="mo-brand">
-                <div class="mo-brand-logo">📋</div>
+                <div class="mo-brand-logo">{logo_html()}</div>
                 <div>
                     <h2>Control de Militares</h2>
                     <span>MegaOutlet</span>
@@ -2564,9 +2656,12 @@ def hero_principal(rol):
     st.markdown(
         f"""
         <div class="mo-hero">
-            <div class="mo-hero-pills">
-                <span class="mo-pill">📦 MegaOutlet</span>
-                <span class="mo-pill mo-pill-amber">👤 {rol_texto}</span>
+            <div class="mo-hero-top">
+                <div class="mo-hero-pills">
+                    <span class="mo-pill">📦 MegaOutlet</span>
+                    <span class="mo-pill mo-pill-amber">👤 {rol_texto}</span>
+                </div>
+                <div class="mo-hero-logo">{logo_html('')}</div>
             </div>
             <h1>Conteo de Militares</h1>
             <p>Control de embarques, conteo a ciegas y auditoría de resultados.</p>
@@ -3370,7 +3465,7 @@ def panel_gerente():
 def main():
     st.set_page_config(
         page_title="Control de Militares · MegaOutlet",
-        page_icon="📋",
+        page_icon=logo_icono_pagina(),
         layout="wide",
     )
 
